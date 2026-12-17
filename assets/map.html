@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>知识地图</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f3;color:#182d33;font:16px/1.7 system-ui,'PingFang SC',sans-serif;overflow-wrap:anywhere}main{width:min(1080px,92%);margin:auto;padding:24px 0 64px}header,.row,label,.route{display:flex;align-items:center;gap:12px}header,.row{justify-content:space-between}header{border-bottom:1px solid #cbd7d1;padding-bottom:18px;color:#096758;font-weight:750}button,input{cursor:pointer}button{background:white;padding:9px 15px;color:#115d52;border:1px solid #d5dfd9;border-radius:9px;font:inherit;font-size:14px}button:hover{border-color:#087464}button:focus-visible,a:focus-visible{outline:3px solid #d28c46}h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.03em;line-height:1.25;margin:30px 0 8px}h2{font-size:21px;margin:0 0 14px}h3{margin:6px 0;font-size:24px}p{margin:6px 0 14px}small,.k{color:#506a6c;font-size:14px}.k{display:block;letter-spacing:.12em;font:bold 13px/1.5 ui-monospace,monospace;color:#087365}#entry{background:#dff0e9;border-radius:12px;padding:15px 20px;color:#124d45;margin:18px 0 25px}.layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.4fr);gap:18px}.panel{background:white;border:1px solid #dbe3dd;border-radius:18px;padding:clamp(16px,2.6vw,30px);margin:0 0 18px}#nav{display:grid;gap:6px}#nav button{display:grid;grid-template-columns:32px 1fr;align-items:center;text-align:left;gap:6px;width:100%;padding:10px;border-color:transparent;color:inherit;border-radius:10px}#nav button:hover{background:#f3f7f5}#nav button[aria-pressed=true]{background:#e1f2ec;color:#075d50;border-color:#a3d7c6}#nav strong{font-size:16px}#nav small{display:block}#nav i{display:grid;place-items:center;border-radius:50%;font:600 13px/32px monospace;background:#eef2f1;color:#485f60}#nav [aria-pressed=true] i{background:#096758;color:#fff}#nav em{color:#087365;font:12px system-ui;padding-left:10px}article{scroll-margin:16px}dl{margin:16px 0}dt{font-weight:700;color:#08685a}dd{margin:1px 0 13px}.case{background:#f5f6f3;padding:15px;border-radius:10px;margin:20px 0}label{align-items:flex-start;padding:13px 0;border-top:1px solid #e6ebe7}input{flex:none;accent-color:#096758;width:18px;height:18px;margin-top:5px}label:has(:checked){color:#52746d}label small{display:block}#paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.route{gap:8px;flex-wrap:wrap}.route button{font-weight:700;background:#eff6f4;border:0}.route span{font-size:13px;color:#41635f}.rel{border-top:1px solid #e5eae7;padding-top:15px}.rel p{font-size:15px;margin-bottom:0}progress{accent-color:#096758;width:100%;height:9px}a{color:#096758;text-underline-offset:3px}footer{font-size:14px}footer a{display:inline-block;margin:5px 18px 5px 0}#q{font-size:19px;font-weight:650;color:#0c6254}#details .row{margin-top:15px}#details>.row{margin-top:0}
+@media(max-width:740px){.layout,#paths{grid-template-columns:1fr}.layout{gap:0}.row{flex-wrap:wrap}header{font-size:14px}#nav button{padding:6px}button{padding:8px 12px}}
+@media print{body{background:white;color:black;font-size:11pt}main{width:100%}header button,.paging,progress,#nav em{display:none!important}.layout,#paths{display:block}.panel{padding:10px;border:0}article[hidden]{display:block!important}article,.rel,label{break-inside:avoid}article{margin:18px 0}#nav button{padding:2px}#nav small{display:inline;padding-left:10px}a:after{content:'  ' attr(href)}h2{break-after:avoid}}
+</style>
+<main><header><span>◈　知识地图</span><button id="print">打印 / 存为 PDF</button></header>
+<h1 id="title"></h1><p id="scope"></p><div id="entry"></div>
+<div class="layout"><section class="panel"><h2>01　全局地图</h2><nav id="nav" aria-label="选择知识模块"></nav></section>
+<section id="details" class="panel"><h2>02　知识清单</h2><div id="cards" aria-live="polite"></div><div class="row paging"><button id="prev">← 上一项</button><button id="next">下一项 →</button></div></section></div>
+<section class="panel"><h2>03　关联机制</h2><div id="paths"></div></section>
+<section class="panel"><div class="row"><h2>04　行动路径</h2><small id="count" aria-live="polite"></small></div><progress id="progress" aria-label="核对进度"></progress><div id="tasks"></div><p id="later"></p><p id="q"></p></section><footer id="sources"></footer></main>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),d=JSON.parse($('data').textContent),key='atlas:@@KEY@@';
+function add(p,tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;p.append(e);return e}
+let saved=[],cur=d.start-1;
+try{const a=JSON.parse(localStorage.getItem(key));if(Array.isArray(a))saved=a}catch{}
+const checks=[],nav=[],cards=[];
+function progress(){const n=checks.filter(x=>x.checked).length;$('count').textContent=`已核对 ${n} / ${checks.length}`;$('progress').max=checks.length;$('progress').value=n}
+function check(p,t,s){const l=add(p,'label'),c=add(l,'input');c.type='checkbox';c.checked=saved[checks.length]===true;checks.push(c);const b=add(l,'span',t);if(s)add(b,'small',s);c.onchange=()=>{progress();try{localStorage.setItem(key,JSON.stringify(checks.map(x=>x.checked)))}catch{}}}
+function select(i,scroll=false){cur=i;cards.forEach((a,j)=>{a.hidden=j!==i;nav[j].setAttribute('aria-pressed',j===i)});$('prev').disabled=i===0;$('next').disabled=i===cards.length-1;if(scroll||matchMedia('(max-width:740px)').matches){$('details').scrollIntoView({block:'start'});cards[i].focus({preventScroll:true})}}
+document.title=d.title+' · 知识地图';for(const k of ['title','scope','entry'])$(k).textContent=d[k];
+$('print').onclick=()=>window.print();$('prev').onclick=()=>select(cur-1);$('next').onclick=()=>select(cur+1);
+d.modules.forEach((m,i)=>{
+ const b=add($('nav'),'button'),n=String(i+1).padStart(2,'0');nav.push(b);b.onclick=()=>select(i);add(b,'i',n);const content=add(b,'span');add(content,'strong',m.name);if(i===d.start-1)add(content,'em','从这里开始');add(content,'small',m.role);
+ const a=add($('cards'),'article');cards.push(a);a.tabIndex=-1;add(a,'span',`MODULE  ${n} / ${d.modules.length}`,'k');add(a,'h3',m.name);add(a,'p',m.role);
+ const terms=add(a,'dl');for(const [t,s] of m.terms){add(terms,'dt',t);add(terms,'dd',s)}
+ const ex=add(a,'div',null,'case');add(ex,'strong','看个例子');add(ex,'div',m.example);check(a,m.check);
+});
+for(const [a,b,v,w] of d.links){const box=add($('paths'),'div',null,'rel'),row=add(box,'div',null,'route');const node=i=>{add(row,'button',d.modules[i-1].name).onclick=()=>select(i-1,true)};node(a);add(row,'span',v+' →');node(b);add(box,'p',w)}
+for(const [t,s] of d.tasks)check($('tasks'),t,'通过标准：'+s);
+$('later').textContent='按需再学 · '+d.later;$('q').textContent='下一问　'+d.question;
+for(const [t,u] of d.sources||[])add($('sources'),'a',t).href=u;
+progress();cards.forEach((a,j)=>{a.hidden=j!==cur;nav[j].setAttribute('aria-pressed',j===cur)});$('prev').disabled=cur===0;$('next').disabled=cur===cards.length-1;
+</script></html>

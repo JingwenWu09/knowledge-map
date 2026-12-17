@@ -1,0 +1,4 @@
+interface:
+  display_name: "知识地图"
+  short_description: "从一个词或零碎线索补齐知识全貌、上下游、盲区和学习路径"
+  default_prompt: "用 $knowledge-map 帮我搭建知识地图：我只知道前端和数据库，想弄懂全栈开发。"
