@@ -23,3 +23,5 @@ git clone https://github.com/JingwenWu09/knowledge-map.git ~/.codex/skills/knowl
 最后用新情境检验自己能否独立判断。每道练习都有参考答案或评分要点，拿到纸质版也能完成。
 
 生成器只需要 Python 3 标准库。输入格式见[示例和说明](references/format.md)。需要把其中某段原理做成可播放的流程图或可旋转的模型时，可配合 [knowledge-visualizer](https://github.com/JingwenWu09/knowledge-visualizer)。
+
+我从chatgpt中添加
