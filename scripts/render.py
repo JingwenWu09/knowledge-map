@@ -1,9 +1,10 @@
-"""Render one knowledge map as a printable local page and an editable outline."""
+"""Render a standalone reading map and an editable Markdown edition."""
 import argparse
-import hashlib
-import json
+from hashlib import sha256
 from html import escape
+import json
 from pathlib import Path
+import re
 from urllib.parse import urlsplit
 
 
@@ -16,55 +17,213 @@ def text(s):
     return isinstance(s, str) and bool(s.strip())
 
 
+def fields(obj, keys, label):
+    for key in keys.split():
+        require(isinstance(obj, dict) and text(obj.get(key)), f'{label} 的 {key}')
+
+
 def pairs(rows, label):
     require(isinstance(rows, list) and rows and all(
         isinstance(r, list) and len(r) == 2 and all(map(text, r)) for r in rows), label)
 
 
-def validate(d):
-    require(all(text(d[k]) for k in ('title', 'scope', 'entry', 'later', 'question')), '标题、范围、线索、选学和追问')
-    modules = d['modules']
-    require(isinstance(modules, list) and len(modules) >= 2, 'modules 至少两个模块')
-    for i, m in enumerate(modules, 1):
-        require(all(text(m[k]) for k in ('name', 'role', 'example', 'check')), '模块 %d' % i)
-        pairs(m['terms'], '模块 %d 的 terms' % i)
-    ids = set(range(1, len(modules) + 1))
-    require(type(d['start']) is int and d['start'] in ids, 'start 从 1 开始')
-    used = set()
-    for a, b, verb, why in d['links']:
-        require(all(type(x) is int and x in ids for x in (a, b)) and a != b and text(verb) and text(why), 'links 起点、终点与关系')
-        used.update((a, b))
-    require(used == ids, '未连接的模块 ' + str(ids - used))
-    pairs(d['tasks'], 'tasks')
-    if d.get('sources'):
-        pairs(d['sources'], 'sources')
-        for _, url in d['sources']:
+def prepare(d):
+    fields(d, 'title scope entry later', '地图')
+    legacy = 'modules' in d and 'sections' not in d
+    if legacy:
+        # Keep old inputs readable without inventing a case or a model answer.
+        fields(d, 'question', '旧地图')
+        d['sections'] = [dict(title='知识清单', lead='', modules=d['modules'])]
+    else:
+        require('modules' not in d, '新版请将 modules 放进所属章节')
+        pairs([d.get('transfer')], '迁移题和参考要点')
+    sections = d.get('sections')
+    require(isinstance(sections, list) and sections, 'sections 章节')
+    modules = []
+    cases = 0
+    for i, section in enumerate(sections, 1):
+        if not legacy:
+            fields(section, 'title lead', f'第 {i} 节')
+        items = section.get('modules')
+        require(isinstance(items, list) and items, f'第 {i} 节的 modules')
+        for m in items:
+            label = f'知识点 {len(modules) + 1}'
+            fields(m, 'name role check', label)
+            pairs(m.get('terms'), label + ' 的概念与解释')
+            if 'example' in m:
+                fields(m, 'example', label)
+            if 'case' in m:
+                cases += 1
+                case = m['case']
+                fields(case, 'title goal input verdict change', label + ' 的案例')
+                pairs(case.get('steps'), '案例里的动作和结果')
+            m['id'] = len(modules) + 1
+            m['relations'] = []
+            modules.append(m)
+    require(legacy or cases == 1, '案例数量：请在首次需要时提供一个完整的 case')
+    ids = range(1, len(modules) + 1)
+    start = d.setdefault('start', 1)
+    require(type(start) is int and start in ids, 'start 从 1 开始，按全文知识点计数')
+    if 'route' in d:
+        route = d['route']
+        require(isinstance(route, list) and len(route) >= 2 and all(map(text, route)), 'route 的各阶段')
+    links = d.get('links', [])
+    require(isinstance(links, list), 'links 关系数组')
+    for i, link in enumerate(links, 1):
+        require(isinstance(link, list) and len(link) == (4 if legacy else 5)
+                and all(map(text, link[2:])), f'关系 {i} 的起点、终点、变化、判断和缺失后果')
+        a, b = link[:2]
+        require(all(type(x) is int and x in ids for x in (a, b)) and a != b, f'关系 {i} 的两端')
+        # Both endpoints have been introduced by this point, including for feedback links.
+        modules[max(a, b) - 1]['relations'].append(link)
+    pairs(d.get('tasks'), '每道练习的题面和答案')
+    sources = d.get('sources', [])
+    if sources != []:
+        pairs(sources, '资料名称与链接')
+        for _, url in sources:
             parsed = urlsplit(url)
-            require(parsed.scheme in ('http', 'https') and parsed.netloc and not any(c.isspace() or c in '<>' for c in url), '来源 URL')
+            require(parsed.scheme in ('http', 'https') and parsed.hostname and
+                    not any(c.isspace() or c in '<>' or ord(c) < 32 for c in url), '来源 URL')
+    return modules
 
 
-def markdown(d):
-    def md(s):
-        return escape(s, quote=False).replace('\n', ' ').replace('[', r'\[').replace(']', r'\]')
-    out = ['# ' + md(d['title']), md(d['scope']), '> ' + md(d['entry']), '## 01 全局地图']
-    names = [''] + [md(m['name']) for m in d['modules']]
-    for i, m in enumerate(d['modules'], 1):
-        out.append(f"{i}. **{names[i]}** · {md(m['role'])}" + (' ← 从这里开始' if i == d['start'] else ''))
-    out.append('## 02 知识清单')
-    for i, m in enumerate(d['modules'], 1):
-        out.append(f'### {i}. {names[i]}')
-        out.extend(f'- **{md(t)}**：{md(s)}' for t, s in m['terms'])
-        out.extend(['例子：' + md(m['example']), '- [ ] ' + md(m['check'])])
-    out.append('## 03 关联机制')
-    for a, b, verb, why in d['links']:
-        out.extend([f'**{names[a]} → {names[b]}** · {md(verb)}', md(why)])
-    out.append('## 04 行动路径')
-    out.extend(f"- [ ] **{md(t)}** — {md(c)}" for t, c in d['tasks'])
-    out.extend(['**按需再学**：' + md(d['later']), '**下一问**：' + md(d['question'])])
+def md(s):
+    # Escape text, never the Markdown delimiters generated by this script.
+    s = re.sub(r'([\\`*_\[\]~|])', r'\\\1', escape(s, quote=False))
+    return '  \n'.join(re.sub(r'^(\d+)([.)])(?=\s)|^([#+\-])(?=\s|#)',
+                              lambda m: (m[1] or '') + '\\' + (m[2] or m[3]), line.strip())
+                       for line in s.splitlines())
+
+
+def h(s):
+    return escape(s).replace('\n', '<br>')
+
+
+def exercises(d):
+    for i, (task, answer) in enumerate(d['tasks'], 1):
+        yield f'练习 {i}', task, answer
+    if 'transfer' in d:
+        yield '迁移练习', *d['transfer']
+
+
+def summary(d, modules):
+    total = len(d['tasks']) + int('transfer' in d)
+    note = '（含迁移题）' if 'transfer' in d else ''
+    return f'{len(modules)} 项自查 · {total} 道练习{note}'
+
+
+def explanation(label, content):
+    separator = ' ' if label.rstrip().endswith(('？', '?', '！', '!', '：', ':')) else '：'
+    return f'**{md(label)}**{separator}{md(content)}'
+
+
+def case_rows(case):
+    yield '任务', case['goal']
+    yield '已知材料', case['input']
+    yield from case['steps']
+    yield '判断依据', case['verdict']
+    yield '据此调整', case['change']
+
+
+def markdown(d, modules):
+    out = ['# ' + md(d['title']), md(d['scope']), md(d['entry'])]
+    if d.get('route'):
+        out.append(' → '.join(map(md, d['route'])))
+    out.extend(['## 阅读路线', summary(d, modules)])
+    for i, s in enumerate(d['sections'], 1):
+        names = [md(m['name']) + ('（起点）' if m['id'] == d['start'] else '') for m in s['modules']]
+        out.append(f"{i}. **{md(s['title'])}**  \n   " + '、'.join(names))
+    out.append(f'{len(d["sections"]) + 1}. **练习与迁移**')
+    for i, s in enumerate(d['sections'], 1):
+        out.append(f"## {i}. {md(s['title'])}")
+        if s['lead']:
+            out.append(md(s['lead']))
+        for m in s['modules']:
+            out.extend(['### ' + md(m['name']), md(m['role'])])
+            if 'case' in m:
+                out.append('#### ' + md(m['case']['title']))
+                out.extend(explanation(t, v) for t, v in case_rows(m['case']))
+            out.extend(explanation(t, v) for t, v in m['terms'])
+            if 'example' in m:
+                out.append('例：' + md(m['example']))
+            for a, b, *body in m['relations']:
+                out.extend([f"**{md(modules[a-1]['name'])} → {md(modules[b-1]['name'])}**",
+                            ' '.join(map(md, body))])
+            out.append('- [ ] ' + md(m['check']))
+    out.append(f"## {len(d['sections']) + 1}. 练习与迁移")
+    for name, task, _ in exercises(d):
+        out.append(f'- [ ] **{name}**：{md(task)}')
+    out.append('### 参考答案与评分要点')
+    out.extend(f'**{name}**：{md(answer)}' for name, _, answer in exercises(d))
+    if 'question' in d and 'transfer' not in d:
+        out.append('**下一问**：' + md(d['question']))
+    out.append('**按需再学**：' + md(d['later']))
     if d.get('sources'):
         out.append('## 参考资料')
         out.extend(f'- [{md(t)}](<{u}>)' for t, u in d['sources'])
     return '\n\n'.join(out) + '\n'
+
+
+def definitions(rows):
+    return '<dl>' + ''.join(f'<div><dt>{h(t)}</dt><dd>{h(v)}</dd></div>' for t, v in rows) + '</dl>'
+
+
+def checkbox(label):
+    return f'<label><input type="checkbox"><span>{label}</span></label>'
+
+
+def article(m, modules):
+    def endpoint(idx):
+        return f'<a href="#m{idx}">{h(modules[idx-1]["name"])}</a>'
+
+    parts = [f'<article id="m{m["id"]}"><h3>{h(m["name"])}</h3><p class="role">{h(m["role"])}</p>']
+    if 'case' in m:
+        case = m['case']
+        parts.append(f'<div class="case"><h4>{h(case["title"])}</h4>{definitions(case_rows(case))}</div>')
+    parts.append(definitions(m['terms']))
+    if 'example' in m:
+        parts.append(f'<p class="example">例：{h(m["example"])}</p>')
+    for a, b, *body in m['relations']:
+        parts.append(f'<aside class="relation">{endpoint(a)} → {endpoint(b)}'
+                     f'<p>{" ".join(map(h, body))}</p></aside>')
+    parts.extend([checkbox(h(m['check'])), '</article>'])
+    return '\n'.join(parts)
+
+
+def page(d, modules, key):
+    nav, body = [], []
+    for i, section in enumerate(d['sections'], 1):
+        title = h(section['title'])
+        nav.append(f'<a href="#s{i}"><b>{i:02}</b>{title}</a>')
+        body.append(f'<section id="s{i}"><h2><b>{i:02}</b>{title}</h2>')
+        if section['lead']:
+            body.append(f'<p class="lead">{h(section["lead"])}</p>')
+        for m in section['modules']:
+            hint = '<small>起点</small>' if m['id'] == d['start'] else ''
+            nav.append(f'<a class="node" href="#m{m["id"]}">{h(m["name"])}{hint}</a>')
+            body.append(article(m, modules))
+        body.append('</section>')
+    n = len(d['sections']) + 1
+    nav.append(f'<a href="#practice"><b>{n:02}</b>练习与迁移</a>')
+    body.append(f'<section id="practice"><h2><b>{n:02}</b>练习与迁移</h2>')
+    for i, (name, question, answer) in enumerate(exercises(d), 1):
+        body.append('<div class="exercise">' + checkbox(f'<strong>{name}</strong>{h(question)}') +
+                    f'<button aria-controls="answer{i}" aria-expanded="true">收起答案</button>'
+                    f'<p class="answer" id="answer{i}"><strong>参考要点</strong>{h(answer)}</p></div>')
+    if 'question' in d and 'transfer' not in d:
+        body.append(f'<p>下一问：{h(d["question"])}</p>')
+    body.append(f'<p class="later"><strong>按需再学</strong>{h(d["later"])}</p></section>')
+    if d.get('sources'):
+        body.append('<footer><h2>参考资料</h2><ol>')
+        body.extend(f'<li><a href="{escape(url)}">{h(title)}</a></li>' for title, url in d['sources'])
+        body.append('</ol></footer>')
+    route = ''
+    if d.get('route'):
+        route = '<ol class="route">' + ''.join(f'<li>{h(t)}</li>' for t in d['route']) + '</ol>'
+    slots = dict(title=h(d['title']), scope=h(d['scope']), entry=h(d['entry']), key=key,
+                 route=route, summary=summary(d, modules), nav='\n'.join(nav), body='\n'.join(body))
+    template = (Path(__file__).resolve().parents[1] / 'assets/map.html').read_text(encoding='utf-8')
+    return re.sub(r'@@(\w+)@@', lambda m: slots[m[1]], template)
 
 
 def main():
@@ -73,11 +232,11 @@ def main():
     p.add_argument('output_prefix')
     args = p.parse_args()
     d = json.loads(args.json.read_text(encoding='utf-8'))
-    validate(d)
-    data = json.dumps(d, ensure_ascii=False, allow_nan=False).replace('<', r'\u003c')
-    template = (Path(__file__).resolve().parents[1] / 'assets/map.html').read_text(encoding='utf-8')
-    page = template.replace('@@KEY@@', hashlib.sha256(data.encode()).hexdigest()[:20]).replace('@@DATA@@', data)
-    files = {Path(args.output_prefix + '.md'): markdown(d), Path(args.output_prefix + '.html'): page}
+    data = json.dumps(d, ensure_ascii=False, allow_nan=False)
+    modules = prepare(d)
+    key = sha256(data.encode()).hexdigest()[:20]
+    files = {Path(args.output_prefix + '.md'): markdown(d, modules),
+             Path(args.output_prefix + '.html'): page(d, modules, key)}
     if any(f.exists() for f in files):
         p.error('目标已存在，请使用新前缀')
     for path, body in files.items():

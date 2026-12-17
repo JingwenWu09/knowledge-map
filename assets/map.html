@@ -1,37 +1,182 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>知识地图</title>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@@title@@ · 知识地图</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f6f3;color:#182d33;font:16px/1.7 system-ui,'PingFang SC',sans-serif;overflow-wrap:anywhere}main{width:min(1080px,92%);margin:auto;padding:24px 0 64px}header,.row,label,.route{display:flex;align-items:center;gap:12px}header,.row{justify-content:space-between}header{border-bottom:1px solid #cbd7d1;padding-bottom:18px;color:#096758;font-weight:750}button,input{cursor:pointer}button{background:white;padding:9px 15px;color:#115d52;border:1px solid #d5dfd9;border-radius:9px;font:inherit;font-size:14px}button:hover{border-color:#087464}button:focus-visible,a:focus-visible{outline:3px solid #d28c46}h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.03em;line-height:1.25;margin:30px 0 8px}h2{font-size:21px;margin:0 0 14px}h3{margin:6px 0;font-size:24px}p{margin:6px 0 14px}small,.k{color:#506a6c;font-size:14px}.k{display:block;letter-spacing:.12em;font:bold 13px/1.5 ui-monospace,monospace;color:#087365}#entry{background:#dff0e9;border-radius:12px;padding:15px 20px;color:#124d45;margin:18px 0 25px}.layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.4fr);gap:18px}.panel{background:white;border:1px solid #dbe3dd;border-radius:18px;padding:clamp(16px,2.6vw,30px);margin:0 0 18px}#nav{display:grid;gap:6px}#nav button{display:grid;grid-template-columns:32px 1fr;align-items:center;text-align:left;gap:6px;width:100%;padding:10px;border-color:transparent;color:inherit;border-radius:10px}#nav button:hover{background:#f3f7f5}#nav button[aria-pressed=true]{background:#e1f2ec;color:#075d50;border-color:#a3d7c6}#nav strong{font-size:16px}#nav small{display:block}#nav i{display:grid;place-items:center;border-radius:50%;font:600 13px/32px monospace;background:#eef2f1;color:#485f60}#nav [aria-pressed=true] i{background:#096758;color:#fff}#nav em{color:#087365;font:12px system-ui;padding-left:10px}article{scroll-margin:16px}dl{margin:16px 0}dt{font-weight:700;color:#08685a}dd{margin:1px 0 13px}.case{background:#f5f6f3;padding:15px;border-radius:10px;margin:20px 0}label{align-items:flex-start;padding:13px 0;border-top:1px solid #e6ebe7}input{flex:none;accent-color:#096758;width:18px;height:18px;margin-top:5px}label:has(:checked){color:#52746d}label small{display:block}#paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.route{gap:8px;flex-wrap:wrap}.route button{font-weight:700;background:#eff6f4;border:0}.route span{font-size:13px;color:#41635f}.rel{border-top:1px solid #e5eae7;padding-top:15px}.rel p{font-size:15px;margin-bottom:0}progress{accent-color:#096758;width:100%;height:9px}a{color:#096758;text-underline-offset:3px}footer{font-size:14px}footer a{display:inline-block;margin:5px 18px 5px 0}#q{font-size:19px;font-weight:650;color:#0c6254}#details .row{margin-top:15px}#details>.row{margin-top:0}
-@media(max-width:740px){.layout,#paths{grid-template-columns:1fr}.layout{gap:0}.row{flex-wrap:wrap}header{font-size:14px}#nav button{padding:6px}button{padding:8px 12px}}
-@media print{body{background:white;color:black;font-size:11pt}main{width:100%}header button,.paging,progress,#nav em{display:none!important}.layout,#paths{display:block}.panel{padding:10px;border:0}article[hidden]{display:block!important}article,.rel,label{break-inside:avoid}article{margin:18px 0}#nav button{padding:2px}#nav small{display:inline;padding-left:10px}a:after{content:'  ' attr(href)}h2{break-after:avoid}}
+:root{--ink:#1a302e;--muted:#536764;--accent:#07685c;--line:#d6e2dc;--pale:#e9f4ee}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f8f4;color:var(--ink);font:17px/1.85 system-ui,'PingFang SC',sans-serif;overflow-wrap:anywhere}
+main{max-width:1140px;margin:auto;padding:24px 34px 80px}
+header,.status{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:15px;border-bottom:1px solid var(--line);font-size:15px;font-weight:700;color:var(--accent)}
+header span:before{content:'◈';font-size:19px;margin-right:10px}
+a{color:var(--accent);text-underline-offset:4px}
+a:hover{color:#973f19}
+button{display:none;border:1px solid #bccfc8;background:white;color:var(--accent);padding:6px 13px;border-radius:7px;font:inherit;font-size:14px;cursor:pointer}
+.js button{display:inline-block}
+button:hover{background:var(--pale)}
+:focus-visible{outline:3px solid #d19550;outline-offset:2px}
+h1,h2,h3,h4,p,dl,dd,ol{margin:0}
+h1,h2,h3,h4{line-height:1.42;text-wrap:pretty}
+h1{font-size:clamp(29px,4.4vw,46px);letter-spacing:-.025em;margin:30px 0 10px}
+#scope{max-width:52em;color:var(--muted)}
+#entry{max-width:49em;font-size:1.13em;margin:17px 0 22px}
+.route{display:flex;flex-wrap:wrap;list-style:none;gap:6px 0;padding:15px 20px;border-radius:10px;background:#104e47;color:white;font-size:16px;font-weight:600}
+.route li+li:before{content:'→';display:inline-block;margin:0 14px;color:#abd3c6}
+.layout{display:grid;grid-template-columns:minmax(220px,27%) minmax(0,1fr);align-items:start;gap:clamp(20px,4vw,64px);margin-top:34px}
+.toc{position:sticky;top:18px;max-height:calc(100vh - 36px);overflow:auto;padding:0 10px 8px 0;font-size:15px}
+.status{font-weight:650}
+#count,.note{font-size:13px;color:var(--muted);font-weight:400}
+progress{display:none;width:100%;height:7px;accent-color:var(--accent);margin:9px 0 3px}
+.js progress{display:block}
+nav{margin-top:16px;padding-top:8px;border-top:1px solid var(--line)}
+nav a{display:block;text-decoration:none;color:var(--ink);font-weight:650;line-height:1.5;margin-top:5px;padding:6px 8px;border-radius:6px;text-wrap:pretty}
+nav .node{padding:4px 8px 4px 34px;margin:1px 0;color:var(--muted);font-size:14px;font-weight:400}
+nav a:hover,nav a[aria-current]{color:var(--accent);background:#dfefe6}
+b{font:600 .86em ui-monospace,monospace;letter-spacing:.04em;color:var(--accent);margin-right:11px}
+small{color:var(--accent);margin-left:8px}
+section,article{scroll-margin-top:22px}
+section,footer{padding:clamp(22px,3vw,40px);border:1px solid var(--line);border-radius:14px;background:white;margin-bottom:25px}
+h2{font-size:clamp(22px,2.5vw,27px)}
+.lead{margin:14px 0 0}
+article,.exercise,.later{margin-top:25px;padding-top:23px;border-top:1px solid var(--line)}
+h3{font-size:21px;color:#154f47}
+.role{margin-top:6px;color:var(--muted)}
+dl>div{margin-top:17px}
+dt{font-weight:650}
+.case,.relation,.example{margin-top:22px;padding:18px 22px;border-radius:8px;background:var(--pale)}
+.case h4{color:#125e52;font-size:18px}
+.case dl>div{display:grid;grid-template-columns:minmax(6em,23%) minmax(0,1fr);gap:16px;padding-top:12px;margin-top:12px;border-top:1px solid #c9ded4}
+.case dt{font-size:15px;color:#255f56}
+.relation,.example{background:#f8f6ef;font-size:16px}
+.relation a{font-weight:650}
+.relation p{margin-top:6px}
+label{display:flex;gap:10px;margin-top:20px;align-items:flex-start;color:var(--muted);font-size:15px;cursor:pointer}
+input{width:17px;height:17px;flex:none;accent-color:var(--accent);margin:5px 0 0}
+label:has(:checked){color:var(--accent)}
+.exercise label{margin-top:0;color:var(--ink);font-size:inherit}
+.exercise button{margin:10px 0 0 27px}
+strong{display:block;color:var(--accent);font-size:15px}
+.answer{margin:12px 0 0 27px;padding:10px 16px;background:var(--pale);border-left:3px solid #7cae9f}
+footer{font-size:15px}
+footer h2{font-size:21px}
+footer ol{padding-left:1.5em}
+footer li{padding-left:5px;margin-top:12px}
+@media(max-width:790px){
+  main{padding:14px 15px 40px}
+  body{font-size:16px}
+  .layout{display:block;margin-top:20px}
+  .toc{position:static;max-height:none;padding:0 4px 18px}
+  .route{font-size:14px;padding:12px}
+  .route li+li:before{margin:0 7px}
+  section,footer{padding:20px 16px}
+  .case,.relation,.example{padding:14px}
+  .case dl>div{display:block}
+  nav{margin-top:10px}
+  nav a{padding:4px}
+  nav .node{display:inline-block;padding:4px 8px;margin:2px 5px 2px 0;border:1px solid var(--line)}
+}
+@page{size:A4;margin:16mm 16mm 18mm}
+@media print{
+  body{background:white;font:10.5pt/1.6 system-ui,'PingFang SC',sans-serif;color:#111;--muted:#333;--accent:#134c43}
+  main{padding:0}
+  header,.js button,button,.js progress,progress,#count,nav .node{display:none!important}
+  .answer[hidden]{display:block!important}
+  .layout,.toc,section,article,.case dl>div,label{display:block;position:static;overflow:visible;max-height:none}
+  .layout{margin-top:12pt}
+  .toc{padding:0 0 10pt;font-size:10pt}
+  .status,.note{display:inline;margin-right:10pt}
+  .note{font-size:9pt}
+  nav{margin-top:6pt;padding:4pt 0;border-block:1px solid #aaa;columns:2}
+  nav a{padding:2pt 0;margin:0;font-weight:500;break-inside:avoid}
+  a,nav a[aria-current]{text-decoration:none;color:inherit;background:none}
+  section,footer{padding:0;margin:0 0 14pt;border:0}
+  h1{font-size:22pt;margin:0 0 6pt}
+  #entry{margin:8pt 0;font-size:11pt}
+  .route{background:none;color:inherit;padding:3pt 0;font-size:10pt}
+  .route li+li:before{color:#444;margin:0 6pt}
+  h2{font-size:16pt;margin-top:12pt}
+  h3{font-size:13pt}
+  h4,.case h4{font-size:11pt}
+  .lead,.role,dl>div,.case dl>div,label{margin-top:5pt}
+  article,.exercise,.later{margin-top:10pt;padding-top:7pt}
+  .case,.relation,.example,.answer{font-size:10.5pt;background:none;margin:7pt 0;padding:3pt 8pt;border-radius:0;border-left:2px solid #aaa}
+  .case dl>div{border:none;padding:0}
+  .case dt,.case dd{display:inline;font-size:inherit}
+  .case dt{margin-right:.7em}
+  input{display:none}
+  label:before{content:'□  ';margin-right:5pt}
+  .exercise strong{display:inline;margin-right:.6em}
+  label,.exercise label,strong,footer,footer a{font-size:10pt}
+  h1,h2,h3,h4,dt,.lead,.role{break-after:avoid}
+  dl>div,.case,.relation,.example,.exercise,.later,label,li,.route,.toc{break-inside:avoid}
+  article>dl:last-of-type>div:last-child,.relation,.example{break-after:avoid}
+  p,dd{widows:2;orphans:2}
+  footer li{margin-top:6pt}
+  footer a:after{display:block;content:attr(href);font:9pt/1.4 ui-monospace,monospace;color:#384745;overflow-wrap:anywhere}
+}
 </style>
-<main><header><span>◈　知识地图</span><button id="print">打印 / 存为 PDF</button></header>
-<h1 id="title"></h1><p id="scope"></p><div id="entry"></div>
-<div class="layout"><section class="panel"><h2>01　全局地图</h2><nav id="nav" aria-label="选择知识模块"></nav></section>
-<section id="details" class="panel"><h2>02　知识清单</h2><div id="cards" aria-live="polite"></div><div class="row paging"><button id="prev">← 上一项</button><button id="next">下一项 →</button></div></section></div>
-<section class="panel"><h2>03　关联机制</h2><div id="paths"></div></section>
-<section class="panel"><div class="row"><h2>04　行动路径</h2><small id="count" aria-live="polite"></small></div><progress id="progress" aria-label="核对进度"></progress><div id="tasks"></div><p id="later"></p><p id="q"></p></section><footer id="sources"></footer></main>
-<script type="application/json" id="data">@@DATA@@</script>
+</head>
+<body>
+<main>
+<header><span>知识地图</span><button id="print">打印 / 存为 PDF</button></header>
+<h1>@@title@@</h1>
+<p id="scope">@@scope@@</p>
+<p id="entry">@@entry@@</p>
+@@route@@
+<div class="layout">
+  <div class="toc">
+    <div class="status">阅读路线 <span id="count" aria-live="polite"></span></div>
+    <progress aria-label="自查与练习完成进度"></progress>
+    <div class="note">@@summary@@</div>
+    <nav aria-label="阅读路线">@@nav@@</nav>
+  </div>
+  <div class="content">@@body@@</div>
+</div>
+</main>
 <script>
 'use strict';
-const $=id=>document.getElementById(id),d=JSON.parse($('data').textContent),key='atlas:@@KEY@@';
-function add(p,tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;p.append(e);return e}
-let saved=[],cur=d.start-1;
-try{const a=JSON.parse(localStorage.getItem(key));if(Array.isArray(a))saved=a}catch{}
-const checks=[],nav=[],cards=[];
-function progress(){const n=checks.filter(x=>x.checked).length;$('count').textContent=`已核对 ${n} / ${checks.length}`;$('progress').max=checks.length;$('progress').value=n}
-function check(p,t,s){const l=add(p,'label'),c=add(l,'input');c.type='checkbox';c.checked=saved[checks.length]===true;checks.push(c);const b=add(l,'span',t);if(s)add(b,'small',s);c.onchange=()=>{progress();try{localStorage.setItem(key,JSON.stringify(checks.map(x=>x.checked)))}catch{}}}
-function select(i,scroll=false){cur=i;cards.forEach((a,j)=>{a.hidden=j!==i;nav[j].setAttribute('aria-pressed',j===i)});$('prev').disabled=i===0;$('next').disabled=i===cards.length-1;if(scroll||matchMedia('(max-width:740px)').matches){$('details').scrollIntoView({block:'start'});cards[i].focus({preventScroll:true})}}
-document.title=d.title+' · 知识地图';for(const k of ['title','scope','entry'])$(k).textContent=d[k];
-$('print').onclick=()=>window.print();$('prev').onclick=()=>select(cur-1);$('next').onclick=()=>select(cur+1);
-d.modules.forEach((m,i)=>{
- const b=add($('nav'),'button'),n=String(i+1).padStart(2,'0');nav.push(b);b.onclick=()=>select(i);add(b,'i',n);const content=add(b,'span');add(content,'strong',m.name);if(i===d.start-1)add(content,'em','从这里开始');add(content,'small',m.role);
- const a=add($('cards'),'article');cards.push(a);a.tabIndex=-1;add(a,'span',`MODULE  ${n} / ${d.modules.length}`,'k');add(a,'h3',m.name);add(a,'p',m.role);
- const terms=add(a,'dl');for(const [t,s] of m.terms){add(terms,'dt',t);add(terms,'dd',s)}
- const ex=add(a,'div',null,'case');add(ex,'strong','看个例子');add(ex,'div',m.example);check(a,m.check);
+const all = s => Array.from(document.querySelectorAll(s));
+const boxes = all('input[type=checkbox]'), bar = document.querySelector('progress');
+const key = 'atlas:@@key@@';
+function update() {
+  bar.max = boxes.length;
+  bar.value = boxes.filter(c => c.checked).length;
+  document.getElementById('count').textContent = `已完成 ${bar.value} / ${bar.max}`;
+}
+try {
+  const saved = JSON.parse(localStorage.getItem(key));
+  if (Array.isArray(saved)) boxes.forEach((c,i) => c.checked = saved[i] === true);
+} catch {}
+boxes.forEach(c => c.onchange = () => {
+  update();
+  try { localStorage.setItem(key, JSON.stringify(boxes.map(b => b.checked))); } catch {}
 });
-for(const [a,b,v,w] of d.links){const box=add($('paths'),'div',null,'rel'),row=add(box,'div',null,'route');const node=i=>{add(row,'button',d.modules[i-1].name).onclick=()=>select(i-1,true)};node(a);add(row,'span',v+' →');node(b);add(box,'p',w)}
-for(const [t,s] of d.tasks)check($('tasks'),t,'通过标准：'+s);
-$('later').textContent='按需再学 · '+d.later;$('q').textContent='下一问　'+d.question;
-for(const [t,u] of d.sources||[])add($('sources'),'a',t).href=u;
-progress();cards.forEach((a,j)=>{a.hidden=j!==cur;nav[j].setAttribute('aria-pressed',j===cur)});$('prev').disabled=cur===0;$('next').disabled=cur===cards.length-1;
-</script></html>
+update();
+for (const btn of all('button[aria-controls]')) {
+  const answer = document.getElementById(btn.getAttribute('aria-controls'));
+  function reveal(show) {
+    answer.hidden = !show;
+    btn.setAttribute('aria-expanded', String(show));
+    btn.textContent = show ? '收起答案' : '查看答案';
+  }
+  reveal(false);
+  btn.onclick = () => reveal(answer.hidden);
+}
+const anchors = all('nav a');
+function locate() {
+  const active = anchors.filter(a => document.querySelector(a.hash).getBoundingClientRect().top <= 80).pop() || anchors[0];
+  for (const a of anchors) {
+    if (a === active) a.setAttribute('aria-current', 'location');
+    else a.removeAttribute('aria-current');
+  }
+}
+addEventListener('scroll', locate, {passive:true});
+locate();
+document.getElementById('print').onclick = () => window.print();
+document.documentElement.classList.add('js');
+</script>
+</body>
+</html>
